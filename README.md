@@ -41,6 +41,8 @@ A 3-port rectangular waveguide E-plane Tee junction for 10 GHz X-band operation,
 - **Analysis Setup:** `Setup1` at `10 GHz` (`15` max passes, `0.02` max $\Delta S$) with `Fast` sweep (`8–12 GHz`, `0.05 GHz` step)
 - **Plots:** **S Parameter Plot 1** (`dB(S(1,1))`, `dB(S(2,1))`, `dB(S(3,1))`, `dB(S(3,3))` vs. `Freq`) and **Mag_E1** at `10 GHz`
 
+![10 GHz X-Band E-Plane Tee](images/e_plane_tee_10ghz.png)
+
 ---
 
 ## 3. Automation Scripts (`scripts/`)
