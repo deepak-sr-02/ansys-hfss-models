@@ -1,28 +1,73 @@
 ﻿# Ansys HFSS Models
 
-Electromagnetic simulation models and Python automation scripts (`ScriptEnv`) built in **Ansys Electronics Desktop Student 2025 R2 (HFSS)**.
+Electromagnetic simulation models, plots, and Python automation scripts (`ScriptEnv`) built in **Ansys Electronics Desktop Student 2025 R2 (HFSS)**.
 
 ---
 
-## 1. 2.4 GHz Inset-Fed Microstrip Patch Antenna (`Microstrip_Patch_Antenna.aedt`)
+## Part A: X-Band WR-90 E-Plane Tee Junction (`E_Plane_Tee_XBand_10GHz.aedt`)
 
-A 2.4 GHz rectangular microstrip patch antenna on an FR4 substrate using an inset-fed 50 Ω microstrip transmission line for impedance matching.
+A 3-port rectangular waveguide E-plane Tee junction designed for X-band (`8–12 GHz`, center `10 GHz`) using standard **WR-90** waveguide dimensions (`a = 22.86 mm`, `b = 10.16 mm`), giving a dominant $\text{TE}_{10}$ cutoff frequency of $f_c = \frac{c}{2a} \approx 6.56\text{ GHz}$.
 
 ### Design Parameters (`DrivenModal`, units in `mm`)
-- **Ground Plane (`ground`):** `60 × 60 mm` at `[-30, -30, 0]`, assigned `PerfE1`
-- **Substrate (`substrate`):** `60 × 60 × 1.6 mm` at `[-30, -30, 0]`, material `FR4_epoxy` ($\varepsilon_r = 4.4$)
-- **Patch (`patch`):** `29.4 × 38 mm` at `[-14.7, -19, 1.6]`, assigned `PerfE1`
-- **Inset Feed:**
-  - Microstrip feed line (`feed`): `30 × 3 mm` at `[0, -1.5, 1.6]`
-  - Inset cut (`cut`): `-9.5 × 5 mm` at `[14.7, -2.5, 1.6]` (subtracted from `patch`, then united with `feed`)
-- **Excitation (`port`):** `3 × -1.6 mm` YZ sheet at `[30, -1.5, 1.6]`, `50 Ω` Lumped Port `1` with integration line from `[30, 0, 0]` to `[30, 0, 1.6]`
-- **Radiation Boundary (`Radiation`):** `80 × 80 × 40 mm` `air` box at `[-40, -40, -20]`, assigned `Rad1`
-- **Analysis Setup:** `Setup1` at `2.4 GHz` (`20` max passes, `0.02` max $\Delta S$), `Fast` sweep (`1–3 GHz`, `0.02 GHz` step), `Infinite Sphere1` ($\phi: 0^\circ\text{–}360^\circ$, $\theta: 0^\circ\text{–}180^\circ$, $10^\circ$ step)
+- **Main Collinear Arm (`MainArm`):** `22.86 × 60 × 10.16 mm` at `[-11.43, -30, -5.08]` (`vacuum`)
+- **E-Plane Branch Arm (`BranchArm`):** `22.86 × 10.16 × 30 mm` at `[-11.43, -5.08, 0]`, united with `MainArm`
+- **Excitations:** 3 Wave Ports (`1`, `2`, `3`) with $Z_{pi}$ E-field integration lines (`-5.08 mm` to `+5.08 mm`)
+- **Analysis Setup:** `Setup1` at `10 GHz` (`15` max passes, `0.02` max $\Delta S$) with `Fast` sweep (`8–12 GHz`, `0.05 GHz` step)
 
-### Simulated Results
-- **Minimum $S_{11}$:** `-20.58 dB` at `2.38 GHz` (**S Parameter Plot 1**)
-- **Peak Broadside Gain ($\phi = 0^\circ, \theta = 0^\circ$):** `2.99 dB` at `2.38 GHz` (`2.98 dB` at `2.40 GHz`, **Gain Plot 1**)
-- **Radiation & Field Plots:** **rE Plot 1** (3D Polar Plot), **E-Plane Radiation Pattern**, **H-Plane Radiation Pattern**, and **Mag_E1** (`0–8000 V/m`)
+### Theoretical vs. Simulated S-Parameters at `10 GHz`
+| Parameter | Ideal Lossless Theory (dB) | Simulated HFSS (10 GHz) |
+| --- | --- | --- |
+| $\|S_{11}\|$ | `-6.02 dB` | `-11.40 dB` |
+| $\|S_{22}\|$ | `-6.02 dB` | `-11.47 dB` |
+| $\|S_{21}\|$ | `-6.02 dB` | `-2.71 dB` |
+| $\|S_{31}\|$ | `-3.01 dB` | `-4.07 dB` |
+| $\|S_{33}\|$ | `-\infty dB` (matched) | `-6.65 dB` (uncompensated junction) |
+
+### Part A Plots & Field Pattern
+![10 GHz X-Band WR-90 E-Plane Tee Mag_E](images/e_plane_tee_10ghz.png)
+
+![WR-90 E-Plane Tee S-Parameters](images/e_plane_tee_s_params.png)
+
+![WR-90 E-Plane Tee Phase Split](images/e_plane_tee_phase_split.png)
+
+---
+
+## Part B: 2.4 GHz 4-Element Microstrip Patch Antenna Array & Beam-Scanning (`Patch_Array_4Elem_BeamScan.aedt`)
+
+A 4-element ($1 \times 4$) linear inset-fed microstrip patch antenna array operating at `2.4 GHz` on a `1.6 mm` FR4 substrate, demonstrating electronic beam-scanning via progressive phase shift $\Delta\phi$.
+
+### Design Parameters (`DrivenModal`, units in `mm`)
+- **Ground Plane (`ground`):** `60 × 250 mm` at `[-30, -125, 0]`, assigned `PerfE1`
+- **Substrate (`substrate`):** `60 × 250 × 1.6 mm` at `[-30, -125, 0]`, material `FR4_epoxy` ($\varepsilon_r = 4.4$)
+- **4 Patch Elements (`patch_1`..`patch_4`):** `29.4 × 38 mm` with inset cut (`-9.5 × 5 mm`) and `30 × 3 mm` `feed`, spaced along Y at $d = 62.5\text{ mm}$ ($0.5\lambda_0$ at `2.4 GHz`: `y = -93.75, -31.25, +31.25, +93.75 mm`), assigned `PerfE1`
+- **Excitations:** 4 Lumped Ports (`1`..`4`, `50 Ω`) at `X = 30 mm`
+- **Radiation Boundary (`Radiation`):** `130 × 320 × 70 mm` `air` box at `[-65, -160, -35]` ($\ge \lambda_0/4$ clearance on all sides), assigned `Rad1`
+- **Analysis Setup:** `Setup1` at `2.4 GHz` (`BasisOrder = 2`, `10` max passes), `Fast` sweep (`1.8–3.0 GHz`, `0.02 GHz` step), `Infinite Sphere1` ($\theta: -180^\circ\text{–}180^\circ$ step $2^\circ$, $\phi: 0^\circ\text{–}360^\circ$ step $5^\circ$)
+
+### Part B Array Geometry, S-Parameters & Beam-Scanning Plots
+![4-Element Patch Array 3D Model](images/patch_array_3d_model.png)
+
+![4-Element Patch Array S-Parameters](images/patch_array_s_params.png)
+
+#### Beam-Scanning Demonstration ($\phi = 90^\circ$ Array Plane at `2.4 GHz`)
+- **Broadside ($\Delta\phi = 0^\circ$):** `0°, 0°, 0°, 0°` ($\theta_0 = 0^\circ$)
+- **Steered ($\Delta\phi = 45^\circ$):** `0°, 45°, 90°, 135°` ($\theta_0 \approx 14.5^\circ$)
+- **Steered ($\Delta\phi = 90^\circ$):** `0°, 90°, 180°, 270°` ($\theta_0 \approx 30^\circ$)
+
+![Radiation Pattern Broadside 0 deg](images/patch_array_pattern_0deg.png)
+
+![Radiation Pattern Scanned 45 deg](images/patch_array_pattern_45deg.png)
+
+![Radiation Pattern Scanned 90 deg](images/patch_array_pattern_90deg.png)
+
+![3D Polar Gain Broadside](images/patch_array_3d_gain_0deg.png)
+
+![3D Polar Gain Scanned 90 deg](images/patch_array_3d_gain_90deg.png)
+
+---
+
+## Single-Element Reference (`Microstrip_Patch_Antenna.aedt`)
+Includes the single-element 2.4 GHz inset-fed patch model (`60 × 60 × 1.6 mm` FR4, `S11 = -20.58 dB` at `2.38 GHz`, `Gain = 2.99 dB`) and `Mag_E` wave propagation animation:
 
 ![Microstrip Patch Antenna E-Field](images/patch_antenna_e_field.png)
 
@@ -30,23 +75,7 @@ A 2.4 GHz rectangular microstrip patch antenna on an FR4 substrate using an inse
 
 ---
 
-## 2. 10 GHz X-Band E-Plane Tee Waveguide (`E_Plane_Tee_XBand_10GHz.aedt`)
-
-A 3-port rectangular waveguide E-plane Tee junction for 10 GHz X-band operation, where the side arm branches in the plane of the electric field (E-plane).
-
-### Design Parameters (`DrivenModal`, units in `mm`)
-- **Main Collinear Arm (`Box1`):** `15 × 40 × 7.5 mm` at `[-7.5, -20, -3.75]` (`vacuum`)
-- **E-Plane Branch Arm (`Box2`):** `15 × 7.5 × 20 mm` at `[-7.5, -3.75, 0]`, united with `Box1`
-- **Excitations:** 3 Wave Ports (`1`, `2`, `3`) with $Z_{pi}$ E-field integration lines
-- **Analysis Setup:** `Setup1` at `10 GHz` (`15` max passes, `0.02` max $\Delta S$) with `Fast` sweep (`8–12 GHz`, `0.05 GHz` step)
-- **Plots:** **S Parameter Plot 1** (`dB(S(1,1))`, `dB(S(2,1))`, `dB(S(3,1))`, `dB(S(3,3))` vs. `Freq`) and **Mag_E1** at `10 GHz`
-
-![10 GHz X-Band E-Plane Tee](images/e_plane_tee_10ghz.png)
-
----
-
-## 3. Automation Scripts (`scripts/`)
-- `build_patch_antenna.py` — Builds the 2.4 GHz inset-fed patch antenna geometry, boundaries, port, and setup
-- `simulate_and_plot.py` — Runs `AnalyzeAll` and generates S11, 3D polar, and gain plots
-- `generate_wave_animation.py` — Sweeps `Mag_E1` phase (`0°–340°`), exports frames, and builds the animated GIF
-- `build_e_plane_tee.py` — Builds, simulates, and plots the 10 GHz X-band E-plane Tee waveguide
+## Automation Scripts (`scripts/`)
+- `build_e_plane_tee.py` — Builds, simulates, and exports plots for the WR-90 X-band E-plane Tee (with `S22`, phase split, and Port 3 `Mag_E`)
+- `build_patch_array_4elem.py` — Builds, simulates, and exports S-parameters, 3D polar gain, and beam-scanning patterns for the 4-element 2.4 GHz patch array
+- `build_patch_antenna.py` / `simulate_and_plot.py` / `generate_wave_animation.py` — Single-element 2.4 GHz patch antenna and `Mag_E` wave animation scripts

@@ -4,36 +4,33 @@ import sys
 sys.path.append(r"C:\Program Files\ANSYS Inc\ANSYS Student\v252\AnsysEM\PythonFiles\DesktopPlugin")
 import ScriptEnv
 
-PROJECT_SAVE_PATH = r"C:\Users\deepa\Desktop\E_Plane_Tee_XBand_10GHz.aedt"
+PROJECT_PATH = r"C:\Users\deepa\Desktop\ansys-hfss-models\E_Plane_Tee_XBand_10GHz.aedt"
+IMG_DIR = r"C:\Users\deepa\Desktop\ansys-hfss-models\images"
 
 def main():
-    ScriptEnv.Connect(50051)
+    os.makedirs(IMG_DIR, exist_ok=True)
+    ScriptEnv.Initialize("Ansoft.ElectronicsDesktop")
     oProject = oDesktop.NewProject()
     oDesign = oProject.InsertDesign("HFSS", "HFSSDesign1", "DrivenModal", "")
-
     oDesign.SetSolutionType("DrivenModal", False)
     oEditor = oDesign.SetActiveEditor("3D Modeler")
-    existing_objs = list(oEditor.GetObjectsInGroup("All"))
-    if existing_objs:
-        oEditor.Delete(["NAME:Selections", "Selections:=", ",".join(existing_objs)])
-
     oEditor.SetModelUnits(["NAME:Units Parameter", "Units:=", "mm", "Rescale:=", False])
 
-    # Video waveguide dimensions: a = 15 mm, b = 7.5 mm
-    # 1. Main collinear arm along Y: [-7.5, -20, -3.75], XSize=15, YSize=40, ZSize=7.5
+    # Standard X-band WR-90 dimensions: a = 22.86 mm, b = 10.16 mm (fc = 6.56 GHz)
+    # 1. Main collinear arm along Y: [-11.43, -30, -5.08], 22.86 x 60 x 10.16 mm
     oEditor.CreateBox(
         [
             "NAME:BoxParameters",
-            "XPosition:=", "-7.5mm",
-            "YPosition:=", "-20mm",
-            "ZPosition:=", "-3.75mm",
-            "XSize:=", "15mm",
-            "YSize:=", "40mm",
-            "ZSize:=", "7.5mm",
+            "XPosition:=", "-11.43mm",
+            "YPosition:=", "-30mm",
+            "ZPosition:=", "-5.08mm",
+            "XSize:=", "22.86mm",
+            "YSize:=", "60mm",
+            "ZSize:=", "10.16mm",
         ],
         [
             "NAME:Attributes",
-            "Name:=", "Box1",
+            "Name:=", "MainArm",
             "Flags:=", "",
             "Color:=", "(143 175 143)",
             "Transparency:=", 0.4,
@@ -51,20 +48,20 @@ def main():
         ],
     )
 
-    # 2. E-plane branch arm along +Z: [-7.5, -3.75, 0], XSize=15, YSize=7.5, ZSize=20
+    # 2. E-plane branch arm along +Z: [-11.43, -5.08, 0], 22.86 x 10.16 x 30 mm
     oEditor.CreateBox(
         [
             "NAME:BoxParameters",
-            "XPosition:=", "-7.5mm",
-            "YPosition:=", "-3.75mm",
+            "XPosition:=", "-11.43mm",
+            "YPosition:=", "-5.08mm",
             "ZPosition:=", "0mm",
-            "XSize:=", "15mm",
-            "YSize:=", "7.5mm",
-            "ZSize:=", "20mm",
+            "XSize:=", "22.86mm",
+            "YSize:=", "10.16mm",
+            "ZSize:=", "30mm",
         ],
         [
             "NAME:Attributes",
-            "Name:=", "Box2",
+            "Name:=", "BranchArm",
             "Flags:=", "",
             "Color:=", "(143 175 143)",
             "Transparency:=", 0.4,
@@ -82,33 +79,26 @@ def main():
         ],
     )
 
-    # 3. Unite Box1 and Box2 into E_Plane_Tee
     oEditor.Unite(
-        ["NAME:Selections", "Selections:=", "Box1,Box2"],
+        ["NAME:Selections", "Selections:=", "MainArm,BranchArm"],
         ["NAME:UniteParameters", "KeepOriginals:=", False],
     )
-    print("Created united E-Plane Tee (15 x 7.5 mm)", flush=True)
+    print("Created WR-90 E-Plane Tee (22.86 x 10.16 mm)", flush=True)
 
-    # 4. Assign 3 Wave Ports with Integration Lines
     f_port1 = oEditor.GetFaceByPosition([
-        "NAME:FaceParameters", "BodyName:=", "Box1",
-        "XPosition:=", "0mm", "YPosition:=", "-20mm", "ZPosition:=", "0mm"
+        "NAME:FaceParameters", "BodyName:=", "MainArm",
+        "XPosition:=", "0mm", "YPosition:=", "-30mm", "ZPosition:=", "0mm"
     ])
     f_port2 = oEditor.GetFaceByPosition([
-        "NAME:FaceParameters", "BodyName:=", "Box1",
-        "XPosition:=", "0mm", "YPosition:=", "20mm", "ZPosition:=", "0mm"
+        "NAME:FaceParameters", "BodyName:=", "MainArm",
+        "XPosition:=", "0mm", "YPosition:=", "30mm", "ZPosition:=", "0mm"
     ])
     f_port3 = oEditor.GetFaceByPosition([
-        "NAME:FaceParameters", "BodyName:=", "Box1",
-        "XPosition:=", "0mm", "YPosition:=", "0mm", "ZPosition:=", "20mm"
+        "NAME:FaceParameters", "BodyName:=", "MainArm",
+        "XPosition:=", "0mm", "YPosition:=", "0mm", "ZPosition:=", "30mm"
     ])
-    print("Port faces:", f_port1, f_port2, f_port3, flush=True)
 
     oBoundary = oDesign.GetModule("BoundarySetup")
-    for bname in list(oBoundary.GetBoundaries()):
-        pass
-    oBoundary.DeleteAllBoundaries()
-
     oBoundary.AssignWavePort([
         "NAME:1",
         "Faces:=", [int(f_port1)],
@@ -116,20 +106,10 @@ def main():
         "UseLineModeAlignment:=", False,
         "DoDeembed:=", False,
         "RenormalizeAllTerminals:=", True,
-        [
-            "NAME:Modes",
-            [
-                "NAME:Mode1",
-                "ModeNum:=", 1,
-                "UseIntLine:=", True,
-                ["NAME:IntLine", "Start:=", ["0mm", "-20mm", "-3.75mm"], "End:=", ["0mm", "-20mm", "3.75mm"]],
-                "AlignmentGroup:=", 0,
-                "CharImp:=", "Zpi",
-            ],
-        ],
-        "ShowReporterFilter:=", False,
-        "ReporterFilter:=", [True],
-        "UseAnalyticAlignment:=", False,
+        ["NAME:Modes", ["NAME:Mode1", "ModeNum:=", 1, "UseIntLine:=", True,
+            ["NAME:IntLine", "Start:=", ["0mm", "-30mm", "-5.08mm"], "End:=", ["0mm", "-30mm", "5.08mm"]],
+            "AlignmentGroup:=", 0, "CharImp:=", "Zpi"]],
+        "ShowReporterFilter:=", False, "ReporterFilter:=", [True], "UseAnalyticAlignment:=", False,
     ])
     oBoundary.AssignWavePort([
         "NAME:2",
@@ -138,20 +118,10 @@ def main():
         "UseLineModeAlignment:=", False,
         "DoDeembed:=", False,
         "RenormalizeAllTerminals:=", True,
-        [
-            "NAME:Modes",
-            [
-                "NAME:Mode1",
-                "ModeNum:=", 1,
-                "UseIntLine:=", True,
-                ["NAME:IntLine", "Start:=", ["0mm", "20mm", "-3.75mm"], "End:=", ["0mm", "20mm", "3.75mm"]],
-                "AlignmentGroup:=", 0,
-                "CharImp:=", "Zpi",
-            ],
-        ],
-        "ShowReporterFilter:=", False,
-        "ReporterFilter:=", [True],
-        "UseAnalyticAlignment:=", False,
+        ["NAME:Modes", ["NAME:Mode1", "ModeNum:=", 1, "UseIntLine:=", True,
+            ["NAME:IntLine", "Start:=", ["0mm", "30mm", "-5.08mm"], "End:=", ["0mm", "30mm", "5.08mm"]],
+            "AlignmentGroup:=", 0, "CharImp:=", "Zpi"]],
+        "ShowReporterFilter:=", False, "ReporterFilter:=", [True], "UseAnalyticAlignment:=", False,
     ])
     oBoundary.AssignWavePort([
         "NAME:3",
@@ -160,28 +130,14 @@ def main():
         "UseLineModeAlignment:=", False,
         "DoDeembed:=", False,
         "RenormalizeAllTerminals:=", True,
-        [
-            "NAME:Modes",
-            [
-                "NAME:Mode1",
-                "ModeNum:=", 1,
-                "UseIntLine:=", True,
-                ["NAME:IntLine", "Start:=", ["0mm", "-3.75mm", "20mm"], "End:=", ["0mm", "3.75mm", "20mm"]],
-                "AlignmentGroup:=", 0,
-                "CharImp:=", "Zpi",
-            ],
-        ],
-        "ShowReporterFilter:=", False,
-        "ReporterFilter:=", [True],
-        "UseAnalyticAlignment:=", False,
+        ["NAME:Modes", ["NAME:Mode1", "ModeNum:=", 1, "UseIntLine:=", True,
+            ["NAME:IntLine", "Start:=", ["0mm", "-5.08mm", "30mm"], "End:=", ["0mm", "5.08mm", "30mm"]],
+            "AlignmentGroup:=", 0, "CharImp:=", "Zpi"]],
+        "ShowReporterFilter:=", False, "ReporterFilter:=", [True], "UseAnalyticAlignment:=", False,
     ])
     print("Assigned Wave Ports 1, 2, 3", flush=True)
 
-    # 5. Analysis Setup1 at 10 GHz + Fast Sweep 8-12 GHz
     oAnalysis = oDesign.GetModule("AnalysisSetup")
-    for sname in list(oAnalysis.GetSetups()):
-        oAnalysis.DeleteSetups([sname])
-
     oAnalysis.InsertSetup(
         "HfssDriven",
         [
@@ -228,20 +184,11 @@ def main():
             "ExtrapToDC:=", False,
         ],
     )
-    print("Inserted Setup1 (10 GHz) and Fast Sweep (8-12 GHz)", flush=True)
 
-    oEditor.FitAll()
-    val = oDesign.ValidateDesign()
-    print("ValidateDesign:", val, flush=True)
-
-    print("Running AnalyzeAll...", flush=True)
     oDesign.AnalyzeAll()
     print("AnalyzeAll completed!", flush=True)
 
     oReport = oDesign.GetModule("ReportSetup")
-    for rname in list(oReport.GetAllReportNames()):
-        oReport.DeleteReports([rname])
-
     oReport.CreateReport(
         "S Parameter Plot 1",
         "Modal Solution Data",
@@ -249,14 +196,33 @@ def main():
         "Setup1 : Sweep",
         ["Domain:=", "Sweep"],
         ["Freq:=", ["All"]],
-        ["X Component:=", "Freq", "Y Component:=", ["dB(S(1,1))", "dB(S(2,1))", "dB(S(3,1))", "dB(S(3,3))"]],
+        ["X Component:=", "Freq", "Y Component:=", ["dB(S(1,1))", "dB(S(2,2))", "dB(S(2,1))", "dB(S(3,1))", "dB(S(3,3))"]],
     )
-    print("Created S Parameter Plot 1", flush=True)
+    oReport.CreateReport(
+        "Phase Split Plot",
+        "Modal Solution Data",
+        "Rectangular Plot",
+        "Setup1 : Sweep",
+        ["Domain:=", "Sweep"],
+        ["Freq:=", ["All"]],
+        ["X Component:=", "Freq", "Y Component:=", ["ang_deg(S(1,3))", "ang_deg(S(2,3))"]],
+    )
+    oReport.ExportToFile("S Parameter Plot 1", r"C:\Users\deepa\.gemini\antigravity\brain\7fc2812f-638e-41b9-84c0-4de790d4e297\scratch\wr90_s_params.csv", False)
+    oReport.ExportImageToFile("S Parameter Plot 1", os.path.join(IMG_DIR, "e_plane_tee_s_params.png"), 1200, 800)
+    oReport.ExportImageToFile("Phase Split Plot", os.path.join(IMG_DIR, "e_plane_tee_phase_split.png"), 1200, 800)
 
-    # 6. Create Mag_E1 field plot at 10 GHz on the E-plane Tee (like 9:26 in video)
+    # Excite Port 3 (1W) for symmetric 10 GHz E-field split
+    oSolutions = oDesign.GetModule("Solutions")
+    oSolutions.EditSources(
+        [
+            ["IncludePortPostProcessing:=", False, "SpecifySystemPower:=", False],
+            ["Name:=", "1:1", "Magnitude:=", "0W", "Phase:=", "0deg"],
+            ["Name:=", "2:1", "Magnitude:=", "0W", "Phase:=", "0deg"],
+            ["Name:=", "3:1", "Magnitude:=", "1W", "Phase:=", "0deg"],
+        ]
+    )
+
     oFields = oDesign.GetModule("FieldsReporter")
-    for pname in list(oFields.GetFieldPlotNames()):
-        oFields.DeleteFieldPlot([pname])
     oFields.CreateFieldPlot([
         "NAME:Mag_E1",
         "SolutionName:=", "Setup1 : LastAdaptive",
@@ -268,7 +234,7 @@ def main():
         "AdjacentSidePlot:=", False,
         "FullModelPlot:=", False,
         "IntrinsicVar:=", "Freq='10GHz' Phase='0deg'",
-        "PlotGeomInfo:=", [1, "Volume", "ObjList", 1, "Box1"],
+        "PlotGeomInfo:=", [1, "Volume", "ObjList", 1, "MainArm"],
         "FilterBoxes:=", [0],
         [
             "NAME:PlotOnVolumeSettings",
@@ -287,12 +253,16 @@ def main():
         "EnableGaussianSmoothing:=", False,
         "SurfaceOnly:=", False,
     ])
-    print("Created Mag_E1 field plot at 10 GHz", flush=True)
 
-    oProject.SaveAs(PROJECT_SAVE_PATH, True)
-    print("Saved solved project to:", PROJECT_SAVE_PATH, flush=True)
+    oEditor.FitAll()
+    oEditor.ExportModelImageToFile(
+        os.path.join(IMG_DIR, "e_plane_tee_10ghz.png"), 1200, 900,
+        ["NAME:SaveImageParams", "ShowAxis:=", "True", "ShowGrid:=", "False", "ShowRuler:=", "True", "ShowRegion:=", "Default", "Selections:=", "", "FieldPlotSelections:=", "Mag_E1"]
+    )
+    oProject.SaveAs(PROJECT_PATH, True)
+    print("Saved WR-90 E-Plane Tee project and images!", flush=True)
 
-    ScriptEnv.Release()
+    ScriptEnv.Shutdown()
     os._exit(0)
 
 if __name__ == "__main__":
