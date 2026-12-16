@@ -79,3 +79,8 @@ Includes the single-element 2.4 GHz inset-fed patch model (`60 × 60 × 1.6 mm` 
 - `build_e_plane_tee.py` — Builds, simulates, and exports plots for the WR-90 X-band E-plane Tee (with `S22`, phase split, and Port 3 `Mag_E`)
 - `build_patch_array_4elem.py` — Builds, simulates, and exports S-parameters, 3D polar gain, and beam-scanning patterns for the 4-element 2.4 GHz patch array
 - `build_patch_antenna.py` / `simulate_and_plot.py` / `generate_wave_animation.py` — Single-element 2.4 GHz patch antenna and `Mag_E` wave animation scripts
+- `export_video_assets.py` / `render_videos.py` — Exports HFSS animation frames and renders 40-second subtitled MP4 simulation videos
+
+## Simulation Videos (`videos/`)
+- [Part A — X-Band WR-90 E-Plane Tee (10 GHz, 40s)](videos/Part_A_WR90_E_Plane_Tee_10GHz.mp4)
+- [Part B — 2.4 GHz 4-Element Patch Array & Beam-Scanning (40s)](videos/Part_B_4Elem_Patch_Array_BeamScan.mp4)
